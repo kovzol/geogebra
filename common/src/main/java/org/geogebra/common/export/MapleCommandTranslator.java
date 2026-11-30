@@ -439,24 +439,19 @@ final class MapleCommandTranslator {
 		String vars = "[";
 		if (numOfArguments == 2) {
 			String eqs = argumentTranslator.apply(command.getArgument(0));
-			ExpressionNode equationsEN = command.getArgument(0);
 			ExpressionNode variablesEN = command.getArgument(1);
-			HashSet<GeoElement>
-					variables = variablesEN.getVariables(SymbolicMode.SYMBOLIC);
-			HashSet<String> variablesS = new HashSet<>();
-			for (GeoElement ge : variables) {
-				variablesS.add(ge.toString());
-			}
-			for (GeoElement eqVar : equationsEN.getVariables(SymbolicMode.SYMBOLIC)) {
-				if (!variablesS.contains(eqVar.toString())) {
+			HashSet<GeoElement> variables = variablesEN.getVariables(SymbolicMode.SYMBOLIC);
+			for (GeoElement variable : variables) {
+				// CAS row references are not Maple variables to eliminate.
+				if (!variable.isGeoCasCell()) {
 					if (vars.length() > 1) {
 						vars += ",";
 					}
-					vars += eqVar;
+					vars += variable;
 				}
 			}
 			vars += "]";
-			return "eliminate(" + eqs + "," + vars + ")";
+			return "eliminate(" + eqs + "," + vars + ")[2]";
 		}
 
 		return null;
