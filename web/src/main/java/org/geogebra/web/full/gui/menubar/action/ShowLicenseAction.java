@@ -9,18 +9,12 @@ import org.geogebra.web.full.main.AppWFull;
  */
 public class ShowLicenseAction extends DefaultMenuAction<Void> {
 
-	/**
-	 * Settings for version/about window
-	 */
-	protected static final String ABOUT_WINDOW_PARAMS = "width=720,height=600,"
-			+ "scrollbars=yes,toolbar=no,location=no,directories=no,"
-			+ "menubar=no,status=no,copyhistory=no";
-
 	@Override
 	public void execute(Void item, AppWFull app) {
-		app.getFileManager()
-				.open(app.getVendorSettings().getLicenseURL() + "&version="
-						+ app.getVersionString() + "-Discovery-" + GeoGebraConstants.DISCOVERY_VERSION
-						+ "&date=" + GeoGebraConstants.BUILD_DATE, ABOUT_WINDOW_PARAMS);
+		String about = "GeoGebra Discovery " + GeoGebraConstants.DISCOVERY_VERSION +
+				" (experimental version of GeoGebra), based on\n"
+				+ "\nGeoGebra " + app.getVersionString() + " "
+				+ GeoGebraConstants.BUILD_DATE;
+		app.getDialogManager().showAlertDialog(about);
 	}
 }
