@@ -1,6 +1,8 @@
 package org.geogebra.desktop.gui.app;
 
+import java.awt.Desktop;
 import java.io.File;
+import java.lang.reflect.Proxy;
 
 import org.geogebra.common.util.debug.Log;
 import org.geogebra.desktop.gui.GuiManagerD;
@@ -11,9 +13,44 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 public class MacApplicationListener
 		implements com.apple.eawt.ApplicationListener {
 
+	private static boolean modernAboutHandlerRegistered;
+
 	public static void initMacApplicationListener() {
-		com.apple.eawt.Application app = new com.apple.eawt.Application();
-		app.addApplicationListener(new MacApplicationListener());
+		// JDK 9+ moved the macOS application callbacks to java.awt.desktop.
+		// Use reflection so this desktop module remains source-compatible with Java 8.
+		modernAboutHandlerRegistered = registerModernAboutHandler();
+		try {
+			// Keep the legacy callbacks for file open, print, and quit where available.
+			com.apple.eawt.Application app = new com.apple.eawt.Application();
+			app.addApplicationListener(new MacApplicationListener());
+		} catch (Throwable t) {
+			Log.debug("Legacy macOS application listener unavailable: " + t);
+		}
+	}
+
+	private static boolean registerModernAboutHandler() {
+		try {
+			Class<?> handlerClass = Class.forName("java.awt.desktop.AboutHandler");
+			Object handler = Proxy.newProxyInstance(
+					handlerClass.getClassLoader(), new Class<?>[] { handlerClass },
+					(proxy, method, args) -> {
+						if ("handleAbout".equals(method.getName())) {
+							showAboutDialog();
+						}
+						return null;
+					});
+			Desktop.class.getMethod("setAboutHandler", handlerClass)
+					.invoke(Desktop.getDesktop(), handler);
+			return true;
+		} catch (Throwable t) {
+			Log.debug("Modern macOS About handler unavailable: " + t);
+			return false;
+		}
+	}
+
+	private static void showAboutDialog() {
+		AppD app = getGGBInstance().getApplication();
+		((GuiManagerD) app.getGuiManager()).showAboutDialog();
 	}
 
 	/**
@@ -49,8 +86,9 @@ public class MacApplicationListener
 	public synchronized void handleAbout(
 			com.apple.eawt.ApplicationEvent event) {
 		event.setHandled(true);
-		AppD app = getGGBInstance().getApplication();
-		((GuiManagerD) app.getGuiManager()).showAboutDialog();
+		if (!modernAboutHandlerRegistered) {
+			showAboutDialog();
+		}
 	}
 
 	@Override

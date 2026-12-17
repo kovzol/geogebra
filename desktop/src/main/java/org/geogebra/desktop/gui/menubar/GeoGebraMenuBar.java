@@ -540,12 +540,18 @@ public class GeoGebraMenuBar extends JMenuBar implements EventRenderable {
 		sb.append(")<br>");
 		sb.append(GeoGebraConstants.BUILD_DATE);
 
-		app.checkTarski();
-		String tarskiVersion = App.tarski.evalCached("(version)");
-		int tvl = tarskiVersion.length();
-		tarskiVersion = tarskiVersion.substring(1, tvl - 6);
-
-		sb.append("<br>and " + tarskiVersion);
+		try {
+			app.checkTarski();
+			String tarskiVersion = App.tarski.evalCached("(version)");
+			if (tarskiVersion != null && tarskiVersion.length() > 7) {
+				tarskiVersion = tarskiVersion.substring(1, tarskiVersion.length() - 6);
+				sb.append("<br>and " + tarskiVersion);
+			}
+		} catch (Throwable t) {
+			// Tarski is optional; the About dialog must still be shown when its
+			// native library is unavailable on this machine.
+			Log.debug("Tarski version unavailable: " + t);
+		}
 
 		// license
 		String text = app.loadTextFile(AppD.LICENSE_FILE);
