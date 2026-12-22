@@ -43,7 +43,9 @@ import javax.swing.ToolTipManager;
 
 import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.kernel.ModeSetter;
+import org.geogebra.common.kernel.prover.Supported;
 import org.geogebra.common.main.App;
+import org.geogebra.common.main.ProverSettings;
 import org.geogebra.desktop.awt.GGraphics2DD;
 import org.geogebra.desktop.javax.swing.GPopupMenuD;
 import org.geogebra.desktop.main.AppD;
@@ -142,6 +144,8 @@ public class ModeToggleMenuD extends JPanel {
 		mi.setFont(app.getPlainFont());
 		mi.setBackground(bgColor);
 
+		updateProofStyle(mi, mode);
+
 		// tool name as text
 		mi.setText(app.getToolName(mode));
 
@@ -169,6 +173,12 @@ public class ModeToggleMenuD extends JPanel {
 
 		app.setComponentOrientation(mi);
 
+	}
+
+	private void updateProofStyle(JMenuItem item, int mode) {
+		double support = Supported.supported(ProverSettings.get().proverEngine, mode);
+		item.setFont(support == 1 ? app.getBoldFont()
+				: support > 0 ? app.getItalicFont() : app.getPlainFont());
 	}
 
 	/**
@@ -234,6 +244,9 @@ public class ModeToggleMenuD extends JPanel {
 			bg.setActivePopupMenu(new GPopupMenuD(popMenu));
 			if (popMenu.isShowing()) {
 				return;
+			}
+			for (JMenuItem item : menuItemList) {
+				updateProofStyle(item, Integer.parseInt(item.getActionCommand()));
 			}
 			Point locButton = tbutton.getLocationOnScreen();
 			Component component = SwingUtilities.getRootPane(tbutton);

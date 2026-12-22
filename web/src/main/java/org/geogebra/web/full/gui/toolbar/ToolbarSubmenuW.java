@@ -2,6 +2,8 @@ package org.geogebra.web.full.gui.toolbar;
 
 import org.geogebra.common.euclidian.EuclidianConstants;
 import org.geogebra.common.euclidian.event.PointerEventType;
+import org.geogebra.common.kernel.prover.Supported;
+import org.geogebra.common.main.ProverSettings;
 import org.geogebra.web.full.css.GuiResources;
 import org.geogebra.web.full.gui.app.GGWToolBar;
 import org.geogebra.web.full.gui.images.AppResources;
@@ -12,6 +14,7 @@ import org.geogebra.web.html5.gui.util.NoDragImage;
 import org.geogebra.web.html5.gui.util.UnorderedList;
 import org.geogebra.web.html5.main.AppW;
 
+import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Image;
@@ -122,9 +125,36 @@ public class ToolbarSubmenuW extends FlowPanel {
 		ListItem listItem = new ListItem();
 		Image image = createImage(mode);
 		Label label = createLabel(mode);
+
+		updateProofStyle(label, mode);
+
 		listItem.add(image);
 		listItem.add(label);
 		return listItem;
+	}
+
+	private void updateProofStyle(Label label, int mode) {
+		double support = Supported.supported(ProverSettings.get().proverEngine, mode);
+		Style style = label.getElement().getStyle();
+		style.clearFontWeight();
+		style.clearFontStyle();
+		if (support == 1) {
+			style.setFontWeight(Style.FontWeight.BOLD);
+		} else if (support > 0) {
+			style.setFontStyle(Style.FontStyle.ITALIC);
+		}
+	}
+
+	/** Refresh labels after the prover engine setting changes. */
+	public void updateProofStyles() {
+		for (int i = 0; i < itemList.getWidgetCount(); i++) {
+			ListItem item = (ListItem) itemList.getWidget(i);
+			// The mobile submenu contains only icons.
+			if (item.getWidgetCount() > 1 && item.getWidget(1) instanceof Label) {
+				int mode = Integer.parseInt(item.getElement().getAttribute("mode"));
+				updateProofStyle((Label) item.getWidget(1), mode);
+			}
+		}
 	}
 
 	protected Image createImage(int mode) {

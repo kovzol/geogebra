@@ -171,6 +171,7 @@ public class ModeToggleMenuW extends ListItem
 			this.buildGui();
 		}
 		if (submenu != null) {
+			submenu.updateProofStyles();
 			submenu.setVisible(true);
 			app.registerPopup(submenu);
 		}
