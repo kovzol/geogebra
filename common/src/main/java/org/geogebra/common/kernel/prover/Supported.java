@@ -14,6 +14,23 @@ public class Supported {
 	 * @return 1 if fully supported, 0 if unsupported, other real numbers mean incomplete support.
 	 */
 	public static double supported(String engine, int mode) {
+
+		/*
+		 * For locus equation and envelope computations, there is at least partial support
+		 * in all provers, since Botana's method jumps in.
+		 */
+		switch (mode) {
+		case MODE_LOCUS_EQUATION:
+		case MODE_ENVELOPE:
+			return 0.5;
+		}
+
+		/*
+		 * For proving, at the moment, in most cases, Botana's method jumps in for Auto,
+		 * except if Recio's method can solve the problem quickly.
+		 * Since Botana's method covers all the modes, this actually means
+		 * that Auto and Botana can cover the same modes.
+		 */
 		if ("Auto".equalsIgnoreCase(engine) || "Botana".equalsIgnoreCase(engine)) {
 			switch(mode) {
 			case MODE_PARALLEL:
@@ -43,8 +60,6 @@ public class Supported {
 			case MODE_POLYGON:
 			case MODE_REGULAR_POLYGON:
 			case MODE_POLYLINE:
-			case MODE_LOCUS_EQUATION:
-			case MODE_ENVELOPE:
 			case MODE_SEMICIRCLE:
 			case MODE_ELLIPSE_THREE_POINTS:
 			case MODE_PARABOLA:
