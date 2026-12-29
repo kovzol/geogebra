@@ -22,6 +22,7 @@ import org.geogebra.common.kernel.Construction;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.StringTemplate;
 import org.geogebra.common.kernel.arithmetic.ExpressionNode;
+import org.geogebra.common.kernel.arithmetic.ExpressionValue;
 import org.geogebra.common.kernel.arithmetic.VectorValue;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.geos.GeoPoint;
@@ -163,6 +164,12 @@ public class AlgoDependentPoint extends AlgoElement
 			botanaVars[0] = new PVariable(kernel);
 			botanaVars[1] = new PVariable(kernel);
 
+			ExpressionValue leftExp = P.getDefinition().getLeft();
+			ExpressionValue rightExp = P.getDefinition().getRight();
+			if (!(leftExp instanceof GeoElement && rightExp instanceof GeoElement)) {
+				// unimplemented
+				throw new NoSymbolicParametersException();
+			}
 			GeoElement left = (GeoElement) P.getDefinition().getLeft();
 			GeoElement right = (GeoElement) P.getDefinition().getRight();
 			Operation op = P.getDefinition().getOperation();
