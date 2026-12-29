@@ -56,7 +56,7 @@ public class OptionsCASW implements OptionPanelW, ClickHandler {
 
 		engineOption = new ListBox();
 		lblEngine = new FormLabel(
-				getApp().getLocalization().getMenu("Engine") + ":")
+				getApp().getLocalization().getMenuDefault("Engine", "Engine") + ":")
 				.setFor(engineOption);
 
 		optionsPanel = new FlowPanel();
@@ -111,7 +111,7 @@ public class OptionsCASW implements OptionPanelW, ClickHandler {
 		Localization loc = app.getLocalization();
 		showRoots.setText(loc.getMenu("CASShowRationalExponentsAsRoots"));
 		showNavigation.setText(loc.getMenu("NavigationBar"));
-		lblProver.setText(getApp().getLocalization().getMenu("Prover"));
+		lblProver.setText(getApp().getLocalization().getMenuDefault("Prover", "Prover"));
 	}
 
 	@Override
@@ -194,9 +194,10 @@ public class OptionsCASW implements OptionPanelW, ClickHandler {
 	 */
 	public static String[] getEngineOptions(App app) {
 		Localization loc = app.getLocalization();
-		return new String[] { loc.getMenu("Auto"),
-				loc.getMenu("Gröbner basis method (Botana)"), loc.getMenu("Exact checks (Recio)"),
-				loc.getMenu("Complex number identity")};
+		return new String[] { loc.getMenuDefault("ProverEngineAuto", "Auto"),
+				loc.getMenuDefault("ProverEngineBotana", "Gröbner basis method (Botana)"),
+				loc.getMenuDefault("ProverEngineRecio", "Exact checks (Recio)"),
+				loc.getMenuDefault("ProverEngineCNI", "Complex number identity")};
 	}
 
 }

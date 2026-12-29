@@ -240,11 +240,11 @@ public abstract class AbstractProverReciosMethod {
 			}
 		}
 		if (prover.getShowproof()) {
-			// Localization loc = statement.getKernel().getLocalization();
-			prover.addProofLine("Proving the statement involves a polynomial in " + nrFreeVariables
-					+ " variables of degree " + deg
-					+ " which requires " + ((int) MyMath.binomial(deg + nrFreeVariables, deg))
-					+ " test substitutions.");
+			Localization loc = statement.getKernel().getLocalization();
+			String proofText = loc.getPlain("RecioProvingStatementInvolvesABC",
+					Integer.toString(nrFreeVariables), Integer.toString(deg),
+					Integer.toString((int) MyMath.binomial(deg + nrFreeVariables, deg)));
+			prover.addProofLine(proofText);
 		}
 
 		switch (nrFreeVariables) {

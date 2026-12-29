@@ -179,8 +179,8 @@ public class OptionsCASD implements OptionPanelD, ActionListener, SetLabels {
 		timeoutLabel.setText(loc.getMenu("CasTimeout"));
 		cbShowRoots.setText(loc.getMenu("CASShowRationalExponentsAsRoots"));
 		cbShowNavigation.setText(loc.getMenu("NavigationBar"));
-		proverPanel.setBorder(LayoutUtil.titleBorder(loc.getMenu("Prover")));
-		engineLabel.setText(loc.getMenu("Engine"));
+		proverPanel.setBorder(LayoutUtil.titleBorder(loc.getMenuDefault("Prover", "Prover")));
+		engineLabel.setText(loc.getMenuDefault("Engine", "Engine"));
 	}
 
 	/**
@@ -231,9 +231,10 @@ public class OptionsCASD implements OptionPanelD, ActionListener, SetLabels {
 	 */
 	public static String[] getEngineOptions(App app) {
 		Localization loc = app.getLocalization();
-		return new String[] { loc.getMenu("Auto"),
-				loc.getMenu("Gröbner basis method (Botana)"), loc.getMenu("Exact checks (Recio)"),
-				loc.getMenu("Complex number identity")};
+		return new String[] { loc.getMenuDefault("ProverEngineAuto", "Auto"),
+				loc.getMenuDefault("ProverEngineBotana", "Gröbner basis method (Botana)"),
+				loc.getMenuDefault("ProverEngineRecio", "Exact checks (Recio)"),
+				loc.getMenuDefault("ProverEngineCNI", "Complex number identity")};
 	}
 
 	public void updateEngineOption() {

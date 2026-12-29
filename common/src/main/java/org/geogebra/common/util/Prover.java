@@ -754,18 +754,20 @@ public abstract class Prover {
 
 		if (showproof) {
 			Localization loc = construction.getKernel().getLocalization();
-			String currentEngineKey = "?";
+			String currentEngineText = "?";
 			if (currentEngine.equals(ProverEngine.BOTANAS_PROVER)) {
-				currentEngineKey = "Gröbner basis method (Botana)";
+				currentEngineText = loc.getMenuDefault("ProverEngineBotana",
+						"Gröbner basis method (Botana)");
 			}
 			if (currentEngine.equals(ProverEngine.RECIOS_PROVER)) {
-				currentEngineKey = "Exact checks (Recio)";
+				currentEngineText = loc.getMenuDefault("ProverEngineRecio", "Exact checks (Recio)");
 			}
 			if (currentEngine.equals(ProverEngine.CNI_PROVER)) {
-				currentEngineKey = "Complex number identity";
+				currentEngineText = loc.getMenuDefault("ProverEngineCNI", "Complex number identity");
 			}
-			addProofLine(CmdShowProof.TEXT, loc.getMenu("Using method:") + " " +
-					loc.getMenu(currentEngineKey));
+			addProofLine(CmdShowProof.TEXT,
+					loc.getMenuDefault("ShowProofUsingMethod", "Using method:") + " "
+							+ currentEngineText);
 		}
 
 		ndgConditions = new TreeSet<>(); // reset
