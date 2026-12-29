@@ -139,7 +139,7 @@ public abstract class Prover {
 
 	private Construction construction;
 	/**
-	 * The statement to be prove
+	 * The statement to prove.
 	 */
 	protected GeoElement statement;
 
@@ -575,6 +575,8 @@ public abstract class Prover {
 		// so this is disabled for now.
 		// Area method is not polished yet, thus it's disabled:
 		// proveAutoOrder.add(ProverEngine.OPENGEOPROVER_AREA);
+		// CNI is quite mature for certain cases that are not handled by Botana:
+		proveAutoOrder.add(ProverEngine.CNI_PROVER);
 
 		// Order of ProveDetails[] for the AUTO prover:
 		proveDetailsAutoOrder = new ArrayList<>();
@@ -586,10 +588,12 @@ public abstract class Prover {
 		// There are some problems with the communication between GeoGebra and OGP,
 		// so this is disabled for now.
 		// Recio does not give NDGs:
-		// proveDetailsAutoOrder.add(ProverEngine.RECIOS_PROVER);
+		proveDetailsAutoOrder.add(ProverEngine.RECIOS_PROVER);
 		// Area method is buggy at the moment, needs Damien's fixes.
 		// It returns {true} always at the moment, not useful.
 		// proveDetailsAutoOrder.add(ProverEngine.OPENGEOPROVER_AREA);
+		// CNI is quite mature for certain cases that are not handled by Botana:
+		proveDetailsAutoOrder.add(ProverEngine.CNI_PROVER);
 	}
 
 	/**
@@ -746,6 +750,24 @@ public abstract class Prover {
 
 	private void callEngine(ProverEngine currentEngine) {
 		Log.debug("Using " + currentEngine);
+		proof = ""; // (Re-)initalize. Don't use previous information, it is irrelevant for the user.
+
+		if (showproof) {
+			Localization loc = construction.getKernel().getLocalization();
+			String currentEngineKey = "?";
+			if (currentEngine.equals(ProverEngine.BOTANAS_PROVER)) {
+				currentEngineKey = "Gröbner basis method (Botana)";
+			}
+			if (currentEngine.equals(ProverEngine.RECIOS_PROVER)) {
+				currentEngineKey = "Exact checks (Recio)";
+			}
+			if (currentEngine.equals(ProverEngine.CNI_PROVER)) {
+				currentEngineKey = "Complex number identity";
+			}
+			addProofLine(CmdShowProof.TEXT, loc.getMenu("Using method:") + " " +
+					loc.getMenu(currentEngineKey));
+		}
+
 		ndgConditions = new TreeSet<>(); // reset
 		if (currentEngine == ProverEngine.BOTANAS_PROVER) {
 			construction.getKernel().getApplication().resetVariableNumbering();
