@@ -3,8 +3,10 @@ package org.geogebra.common.util;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.TreeSet;
 
@@ -710,9 +712,15 @@ public abstract class Prover {
 			it = proveAutoOrder.iterator();
 		}
 		result = ProofResult.UNKNOWN;
+		Map<GeoElement, CaptionState> captionStates = saveCaptionStates();
+		boolean firstEngine = true;
 		while ((result == ProofResult.UNKNOWN
 				|| result == ProofResult.TRUE_NDG_UNREADABLE)
 				&& it.hasNext()) {
+			if (!firstEngine) {
+				restoreCaptionStates(captionStates);
+			}
+			firstEngine = false;
 			ProverEngine pe = it.next();
 			if (pe == ProverEngine.OPENGEOPROVER_WU
 					|| pe == ProverEngine.OPENGEOPROVER_AREA) {
@@ -729,6 +737,52 @@ public abstract class Prover {
 				}
 			}
 			callEngine(pe);
+		}
+	}
+
+	/**
+	 * Stores caption-related settings before running prover engines.
+	 *
+	 * @return caption states of all construction elements
+	 */
+	private Map<GeoElement, CaptionState> saveCaptionStates() {
+		Map<GeoElement, CaptionState> states = new HashMap<>();
+		for (GeoElement geo : construction.getGeoSetConstructionOrder()) {
+			states.put(geo, new CaptionState(geo));
+		}
+		return states;
+	}
+
+	/**
+	 * Restores caption-related settings changed by a prover engine.
+	 *
+	 * @param states saved caption states
+	 */
+	private void restoreCaptionStates(Map<GeoElement, CaptionState> states) {
+		for (Map.Entry<GeoElement, CaptionState> entry : states.entrySet()) {
+			entry.getValue().restore(entry.getKey());
+		}
+	}
+
+	/**
+	 * Caption and label settings saved for one geo.
+	 */
+	private static class CaptionState {
+		private final String caption;
+		private final int labelMode;
+		private final boolean labelVisible;
+
+		CaptionState(GeoElement geo) {
+			caption = geo.getCaptionSimple();
+			labelMode = geo.getLabelMode();
+			labelVisible = geo.getLabelVisible();
+		}
+
+		void restore(GeoElement geo) {
+			geo.setCaption(caption);
+			geo.setLabelMode(labelMode);
+			geo.setLabelVisible(labelVisible);
+			geo.updateRepaint();
 		}
 	}
 
