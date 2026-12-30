@@ -73,8 +73,8 @@ modules:
 
     sources:
       - type: archive
-        url: https://github.com/kovzol/geogebra/archive/d0726267aaf696b647aae77221bc6f48fd7aed0d.zip
-        sha256: 401bc479923f9f1bd97a23dba1fb1fcb79fdf8b223fae3e4ec83828c50a54b2d
+        url: https://github.com/kovzol/geogebra/archive/a6b46c403e3b9a859f87eb6be15f69213a6fc510.zip
+        sha256: 728fe0e3d06293fb14a446e7cef0e80208b83aedfd2a914ba53b1bede4c04b6e
 
       - type: script
         dest-filename: geogebra-discovery
