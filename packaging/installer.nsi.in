@@ -143,20 +143,21 @@ Function TeXmacsPluginPage
   IfFileExists "$APPDATA\TeXmacs\." 0 skip_roaming
     CreateDirectory "$APPDATA\TeXmacs\plugins\geogebra-discovery\progs"
     FileOpen $1 "$APPDATA\TeXmacs\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
-    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath \"GeoGebra-Discovery-debug.bat\", \".\")$\r$\n  (:launch \"GeoGebra-Discovery-debug.bat --texmacs --silent\")$\r$\n  (:session \"GeoGebra Discovery\"))$\r$\n"
+    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath $\"GeoGebra-Discovery-debug.bat$\", $\".$\")$\r$\n  (:launch $\"GeoGebra-Discovery-debug.bat --texmacs --silent$\")$\r$\n  (:session $\"GeoGebra Discovery$\"))$\r$\n"
     FileClose $1
 skip_roaming:
   IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon\." 0 skip_upsilon
     CreateDirectory "$LOCALAPPDATA\Programs\TeXmacs Upsilon\plugins\geogebra-discovery\progs"
     FileOpen $1 "$LOCALAPPDATA\Programs\TeXmacs Upsilon\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
-    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath \"GeoGebra-Discovery-debug.bat\", \".\")$\r$\n  (:launch \"GeoGebra-Discovery-debug.bat --texmacs --silent\")$\r$\n  (:session \"GeoGebra Discovery\"))$\r$\n"
+    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath $\"GeoGebra-Discovery-debug.bat$\", $\".$\")$\r$\n  (:launch $\"GeoGebra-Discovery-debug.bat --texmacs --silent$\")$\r$\n  (:session $\"GeoGebra Discovery$\"))$\r$\n"
     FileClose $1
 skip_upsilon:
   IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\." 0 skip_upsilon_vue
     CreateDirectory "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\plugins\geogebra-discovery\progs"
     FileOpen $1 "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
-    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath \"GeoGebra-Discovery-debug.bat\", \".\")$\r$\n  (:launch \"GeoGebra-Discovery-debug.bat --texmacs --silent\")$\r$\n  (:session \"GeoGebra Discovery\"))$\r$\n"
+    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath $\"GeoGebra-Discovery-debug.bat$\", $\".$\")$\r$\n  (:launch $\"GeoGebra-Discovery-debug.bat --texmacs --silent$\")$\r$\n  (:session $\"GeoGebra Discovery$\"))$\r$\n"
     FileClose $1
+skip_upsilon_vue:
 
 done:
 FunctionEnd
