@@ -28,6 +28,7 @@ RequestExecutionLevel admin
 
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+Page custom TeXmacsPluginPage
 
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION "LaunchApp"
@@ -79,6 +80,16 @@ LangString TEXT_StartApp ${LANG_ARABIC} "تشغيل GeoGebra Discovery الآن"
 LangString TEXT_StartApp ${LANG_ITALIAN} "Avvia GeoGebra Discovery adesso"
 LangString TEXT_StartApp ${LANG_HUNGARIAN} "A GeoGebra Discovery indítása most"
 
+; TeXmacs plugin installation prompt
+LangString TEXT_TeXmacsPlugin ${LANG_ENGLISH} "Would you like to install the TeXmacs plugin for GeoGebra Discovery into the TeXmacs plugin directories installed by the user?"
+LangString TEXT_TeXmacsPlugin ${LANG_GERMAN} "Möchten Sie das TeXmacs-Plugin für GeoGebra Discovery in den vom Benutzer installierten TeXmacs-Plugin-Verzeichnissen installieren?"
+LangString TEXT_TeXmacsPlugin ${LANG_SPANISH} "¿Desea instalar el complemento de TeXmacs de GeoGebra Discovery en los directorios de complementos de TeXmacs instalados por el usuario?"
+LangString TEXT_TeXmacsPlugin ${LANG_SIMPCHINESE} "是否要将 GeoGebra Discovery 的 TeXmacs 插件安装到用户安装的 TeXmacs 插件目录中？"
+LangString TEXT_TeXmacsPlugin ${LANG_HEBREW} "האם להתקין את תוסף TeXmacs של GeoGebra Discovery בתיקיות התוספים של TeXmacs שהמשתמש התקין?"
+LangString TEXT_TeXmacsPlugin ${LANG_ARABIC} "هل تريد تثبيت إضافة TeXmacs الخاصة بـ GeoGebra Discovery في مجلدات إضافات TeXmacs التي ثبّتها المستخدم؟"
+LangString TEXT_TeXmacsPlugin ${LANG_ITALIAN} "Vuoi installare il plugin TeXmacs di GeoGebra Discovery nelle cartelle dei plugin TeXmacs installate dall’utente?"
+LangString TEXT_TeXmacsPlugin ${LANG_HUNGARIAN} "Szeretné telepíteni a GeoGebra Discovery-hez tartozó TeXmacs plugint a felhasználó által telepített TeXmacs plugin könyvtárakba?"
+
 ; ---- FUNCTIONS & LOGIC ----
 Function ComponentsShow
   FindWindow $1 "#32770" "" $HWNDPARENT
@@ -108,6 +119,46 @@ Function un.onInit
   ${If} $0 != ""
     StrCpy $LANGUAGE $0
   ${EndIf}
+FunctionEnd
+
+Function TeXmacsPluginPage
+  ; The installer is elevated, but these plugins belong to the interactive user.
+  SetShellVarContext current
+
+  StrCpy $0 0
+  IfFileExists "$APPDATA\TeXmacs\." 0 +2
+    IntOp $0 $0 + 1
+  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon\." 0 +2
+    IntOp $0 $0 + 1
+  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\." 0 +2
+    IntOp $0 $0 + 1
+
+  ; Skip this page when no supported TeXmacs installation is present.
+  ${If} $0 == 0
+    Abort
+  ${EndIf}
+
+  MessageBox MB_YESNO|MB_ICONQUESTION "$(TEXT_TeXmacsPlugin)" IDNO done
+
+  IfFileExists "$APPDATA\TeXmacs\." 0 skip_roaming
+    CreateDirectory "$APPDATA\TeXmacs\plugins\geogebra-discovery\progs"
+    FileOpen $1 "$APPDATA\TeXmacs\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
+    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath \"GeoGebra-Discovery-debug.bat\", \".\")$\r$\n  (:launch \"GeoGebra-Discovery-debug.bat --texmacs --silent\")$\r$\n  (:session \"GeoGebra Discovery\"))$\r$\n"
+    FileClose $1
+skip_roaming:
+  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon\." 0 skip_upsilon
+    CreateDirectory "$LOCALAPPDATA\Programs\TeXmacs Upsilon\plugins\geogebra-discovery\progs"
+    FileOpen $1 "$LOCALAPPDATA\Programs\TeXmacs Upsilon\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
+    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath \"GeoGebra-Discovery-debug.bat\", \".\")$\r$\n  (:launch \"GeoGebra-Discovery-debug.bat --texmacs --silent\")$\r$\n  (:session \"GeoGebra Discovery\"))$\r$\n"
+    FileClose $1
+skip_upsilon:
+  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\." 0 skip_upsilon_vue
+    CreateDirectory "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\plugins\geogebra-discovery\progs"
+    FileOpen $1 "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
+    FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath \"GeoGebra-Discovery-debug.bat\", \".\")$\r$\n  (:launch \"GeoGebra-Discovery-debug.bat --texmacs --silent\")$\r$\n  (:session \"GeoGebra Discovery\"))$\r$\n"
+    FileClose $1
+
+done:
 FunctionEnd
 
 Function LaunchApp
