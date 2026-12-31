@@ -61,7 +61,7 @@ public class ProverCNIMethod {
 	public static int WARNING_PERPENDICULAR_OR_PARALLEL = 1;
 	public static int WARNING_EQUALITY_OR_COLLINEAR = 2;
 	public static int WARNING_ANGLE = 3;
-	public static String VARIABLE_CYCLOTOMIC = "CT__";
+	public static String VARIABLE_CYCLOTOMIC = Unicode.zeta + "_";
 
 	// prime labels
 	public static TreeSet<String> primeLabels = new TreeSet<>();
@@ -85,8 +85,8 @@ public class ProverCNIMethod {
 
 		String declarations = "";
 		String realRelations = "";
-		// Maybe there are multiple and store only one of them. TODO.
-		// TreeSet<String> zeroRelations = new TreeSet<>();
+		// Maybe there are multiple and store only one of them.
+		TreeSet<String> zeroRelations = new TreeSet<>();
 		int realRelationsNo = 0;
 		boolean declarative = true;
 		boolean rMustBeZero = false;
@@ -198,18 +198,18 @@ public class ProverCNIMethod {
 					}
 				}
 				if (def.zeroRelation != null) {
-					realRelations += def.zeroRelation + ",";
-					// Maybe there are multiple, so it's better to use a TreeSet:
-					// zeroRelations.add(def.zeroRelation); // we use it later in simplify
-
-					if (prover.getShowproof()) {
-						prover.addProofLine(CmdShowProof.TEXT_EQUATION, def.zeroRelation + "=0");
-						String primedEquation = addPrimesToLabels(def.zeroRelation, primeLabels);
-						if (toEliminateLhsPrimed != null) {
-							toEliminateLhsPrimed.add(primedEquation);
-							toEliminateRhsVars.add("0");
+					if (!zeroRelations.contains(def.zeroRelation)) {
+						realRelations += def.zeroRelation + ",";
+						// Maybe there are multiple, so it's better to use a TreeSet:
+						zeroRelations.add(def.zeroRelation); // we use it later in simplify
+						if (prover.getShowproof()) {
+							prover.addProofLine(CmdShowProof.TEXT_EQUATION, def.zeroRelation + "=0");
+							String primedEquation = addPrimesToLabels(def.zeroRelation, primeLabels);
+							if (toEliminateLhsPrimed != null) {
+								toEliminateLhsPrimed.add(primedEquation);
+								toEliminateRhsVars.add("0");
+							}
 						}
-
 					}
 				}
 				if (def.extraVariable != null) {
