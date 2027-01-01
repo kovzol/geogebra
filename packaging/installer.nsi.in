@@ -2,6 +2,7 @@ Unicode true
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 
 !define APPNAME "GeoGebra Discovery"
 !define APPVER "@PKGVER@"
@@ -9,6 +10,17 @@ Unicode true
 !define OUTFILE "@OUTPUT_FILE@"
 !define BUILD_DIR "@BUILD_DIR@"
 !define ICON_FILE "${BUILD_DIR}/geogebra-discovery.ico"
+
+Var TMFoundRoaming
+Var TMFoundUpsilon
+Var TMFoundUpsilonVue
+Var TMCheckRoaming
+Var TMCheckUpsilon
+Var TMCheckUpsilonVue
+Var TMInstallRoaming
+Var TMInstallUpsilon
+Var TMInstallUpsilonVue
+Var TMEnableTeXmacs
 
 Name "${APPNAME}"
 OutFile "${OUTFILE}"
@@ -28,7 +40,7 @@ RequestExecutionLevel admin
 
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-Page custom TeXmacsPluginPage
+Page custom TeXmacsPluginPageCreate TeXmacsPluginPageLeave
 
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION "LaunchApp"
@@ -59,6 +71,16 @@ LangString DESC_DesktopShortcut ${LANG_HEBREW} "צור קיצור דרך בשו�
 LangString DESC_DesktopShortcut ${LANG_ARABIC} "إنشاء اختصار على سطح المكتب"
 LangString DESC_DesktopShortcut ${LANG_ITALIAN} "Crea un collegamento sul desktop"
 LangString DESC_DesktopShortcut ${LANG_HUNGARIAN} "Asztali parancsikon létrehozása"
+
+; TeXmacs plugin component
+LangString DESC_TeXmacsPlugin ${LANG_ENGLISH} "Install TeXmacs plugin"
+LangString DESC_TeXmacsPlugin ${LANG_GERMAN} "TeXmacs-Plugin installieren"
+LangString DESC_TeXmacsPlugin ${LANG_SPANISH} "Instalar el complemento de TeXmacs"
+LangString DESC_TeXmacsPlugin ${LANG_SIMPCHINESE} "安装 TeXmacs 插件"
+LangString DESC_TeXmacsPlugin ${LANG_HEBREW} "התקנת תוסף TeXmacs"
+LangString DESC_TeXmacsPlugin ${LANG_ARABIC} "تثبيت إضافة TeXmacs"
+LangString DESC_TeXmacsPlugin ${LANG_ITALIAN} "Installa il plugin TeXmacs"
+LangString DESC_TeXmacsPlugin ${LANG_HUNGARIAN} "TeXmacs plugin telepítése"
 
 ; PATH env var
 LangString DESC_PathOption ${LANG_ENGLISH} "Add to PATH environment variable"
@@ -106,6 +128,7 @@ Function ComponentsShow
 FunctionEnd
 
 Function .onInit
+  StrCpy $TMEnableTeXmacs 0
   SetRegView 64
   SetShellVarContext all
   !insertmacro MUI_LANGDLL_DISPLAY
@@ -121,45 +144,101 @@ Function un.onInit
   ${EndIf}
 FunctionEnd
 
-Function TeXmacsPluginPage
-  ; The installer is elevated, but these plugins belong to the interactive user.
-  SetShellVarContext current
-
-  StrCpy $0 0
-  IfFileExists "$APPDATA\TeXmacs\." 0 +2
-    IntOp $0 $0 + 1
-  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon\." 0 +2
-    IntOp $0 $0 + 1
-  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\." 0 +2
-    IntOp $0 $0 + 1
-
-  ; Skip this page when no supported TeXmacs installation is present.
-  ${If} $0 == 0
+Function TeXmacsPluginPageCreate
+  ; The component section sets this only when the user selected it.
+  ${If} $TMEnableTeXmacs == 0
     Abort
   ${EndIf}
 
-  MessageBox MB_YESNO|MB_ICONQUESTION "$(TEXT_TeXmacsPlugin)" IDNO done
+  ; These plugins belong to the interactive user, even though setup is elevated.
+  SetShellVarContext current
 
-  IfFileExists "$APPDATA\TeXmacs\." 0 skip_roaming
+  StrCpy $TMFoundRoaming 0
+  StrCpy $TMFoundUpsilon 0
+  StrCpy $TMFoundUpsilonVue 0
+  StrCpy $TMCheckRoaming 0
+  StrCpy $TMCheckUpsilon 0
+  StrCpy $TMCheckUpsilonVue 0
+
+  IfFileExists "$APPDATA\TeXmacs\." 0 +2
+    StrCpy $TMFoundRoaming 1
+  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon\." 0 +2
+    StrCpy $TMFoundUpsilon 1
+  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\." 0 +2
+    StrCpy $TMFoundUpsilonVue 1
+
+  ; Skip this page when no supported TeXmacs installation is present.
+  ${If} $TMFoundRoaming == 0
+  ${AndIf} $TMFoundUpsilon == 0
+  ${AndIf} $TMFoundUpsilonVue == 0
+    Abort
+  ${EndIf}
+
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+
+  ${NSD_CreateLabel} 0 0 100% 32u "$(TEXT_TeXmacsPlugin)"
+  Pop $1
+
+  ${If} $TMFoundRoaming == 1
+    ${NSD_CreateCheckbox} 0 42u 100% 14u "TeXmacs (AppData/Roaming)"
+    Pop $TMCheckRoaming
+    ${NSD_Check} $TMCheckRoaming
+  ${EndIf}
+
+  ${If} $TMFoundUpsilon == 1
+    ${NSD_CreateCheckbox} 0 62u 100% 14u "TeXmacs Upsilon"
+    Pop $TMCheckUpsilon
+    ${NSD_Check} $TMCheckUpsilon
+  ${EndIf}
+
+  ${If} $TMFoundUpsilonVue == 1
+    ${NSD_CreateCheckbox} 0 82u 100% 14u "TeXmacs Upsilon Vue"
+    Pop $TMCheckUpsilonVue
+    ${NSD_Check} $TMCheckUpsilonVue
+  ${EndIf}
+
+  nsDialogs::Show
+FunctionEnd
+
+Function TeXmacsPluginPageLeave
+  StrCpy $TMInstallRoaming 0
+  StrCpy $TMInstallUpsilon 0
+  StrCpy $TMInstallUpsilonVue 0
+
+  ${If} $TMCheckRoaming != 0
+    ${NSD_GetState} $TMCheckRoaming $TMInstallRoaming
+  ${EndIf}
+  ${If} $TMCheckUpsilon != 0
+    ${NSD_GetState} $TMCheckUpsilon $TMInstallUpsilon
+  ${EndIf}
+  ${If} $TMCheckUpsilonVue != 0
+    ${NSD_GetState} $TMCheckUpsilonVue $TMInstallUpsilonVue
+  ${EndIf}
+
+  ${If} $TMInstallRoaming == 1
     CreateDirectory "$APPDATA\TeXmacs\plugins\geogebra-discovery\progs"
     FileOpen $1 "$APPDATA\TeXmacs\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
     FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath $\"GeoGebra-Discovery-debug.bat$\", $\".$\")$\r$\n  (:launch $\"GeoGebra-Discovery-debug.bat --texmacs --silent$\")$\r$\n  (:session $\"GeoGebra Discovery$\"))$\r$\n"
     FileClose $1
-skip_roaming:
-  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon\." 0 skip_upsilon
+  ${EndIf}
+
+  ${If} $TMInstallUpsilon == 1
     CreateDirectory "$LOCALAPPDATA\Programs\TeXmacs Upsilon\plugins\geogebra-discovery\progs"
     FileOpen $1 "$LOCALAPPDATA\Programs\TeXmacs Upsilon\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
     FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath $\"GeoGebra-Discovery-debug.bat$\", $\".$\")$\r$\n  (:launch $\"GeoGebra-Discovery-debug.bat --texmacs --silent$\")$\r$\n  (:session $\"GeoGebra Discovery$\"))$\r$\n"
     FileClose $1
-skip_upsilon:
-  IfFileExists "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\." 0 skip_upsilon_vue
+  ${EndIf}
+
+  ${If} $TMInstallUpsilonVue == 1
     CreateDirectory "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\plugins\geogebra-discovery\progs"
     FileOpen $1 "$LOCALAPPDATA\Programs\TeXmacs Upsilon Vue\plugins\geogebra-discovery\progs\init-geogebra-discovery.scm" w
     FileWrite $1 "(plugin-configure geogebra-discovery)$\r$\n  (:winpath $\"GeoGebra-Discovery-debug.bat$\", $\".$\")$\r$\n  (:launch $\"GeoGebra-Discovery-debug.bat --texmacs --silent$\")$\r$\n  (:session $\"GeoGebra Discovery$\"))$\r$\n"
     FileClose $1
-skip_upsilon_vue:
-
-done:
+  ${EndIf}
 FunctionEnd
 
 Function LaunchApp
@@ -218,6 +297,10 @@ Section "$(DESC_DesktopShortcut)" SEC_DESKTOP_SHORTCUT
     '-cp "$INSTDIR\lib\*" -Dnashorn.args=--no-deprecation-warning org.geogebra.desktop.GeoGebra3D' \
     "$INSTDIR\geogebra-discovery.ico" 0 \
     SW_SHOWNORMAL "" "${APPNAME}"
+SectionEnd
+
+Section "$(DESC_TeXmacsPlugin)" SEC_TEXMACS
+  StrCpy $TMEnableTeXmacs 1
 SectionEnd
 
 Section "$(DESC_PathOption)" SEC_PATH
