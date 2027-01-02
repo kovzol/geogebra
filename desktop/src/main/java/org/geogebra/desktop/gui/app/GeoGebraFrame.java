@@ -188,6 +188,11 @@ public class GeoGebraFrame extends JFrame
 
 	@Override
 	public void setVisible(boolean flag) {
+		if (!SwingUtilities.isEventDispatchThread()) {
+			SwingUtilities.invokeLater(() -> setVisible(flag));
+			return;
+		}
+
 		if (flag) {
 			updateSize();
 
