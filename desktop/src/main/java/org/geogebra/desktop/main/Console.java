@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 
 import org.geogebra.common.GeoGebraConstants;
 import org.geogebra.common.awt.GBufferedImage;
+import org.geogebra.common.euclidian.EuclidianView;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.StringTemplate;
 import org.geogebra.common.kernel.arithmetic.ExpressionNode;
@@ -148,9 +149,15 @@ public class Console {
 				|| ". D".equalsIgnoreCase(input) || ". T".equalsIgnoreCase(input);
 	}
 
+	private static void reportSnapshotError() {
+		System.out.print("\002verbatim:Open the view first\005");
+		System.out.flush();
+	}
+
 	private static void export2DSnapshot(EuclidianViewD view) {
 		if (view == null || view.getViewWidth() <= 0
 				|| view.getViewHeight() <= 0) {
+			reportSnapshotError();
 			return;
 		}
 		// EPS uses PostScript points: 100 view pixels are exactly 0.5 cm.
@@ -210,16 +217,19 @@ public class Console {
 
 	private static void export3DSnapshot(AppD app) {
 		if (!app.supportsView(App.VIEW_EUCLIDIAN3D)) {
+			reportSnapshotError();
 			return;
 		}
 		EuclidianViewInterfaceD view =
 				(EuclidianViewInterfaceD) app.getEuclidianView3D();
 		if (view == null || view.getViewWidth() <= 0
 				|| view.getViewHeight() <= 0) {
+			reportSnapshotError();
 			return;
 		}
 		GBufferedImage image = view.getExportImage(1, false, ExportType.PNG);
 		if (image == null) {
+			reportSnapshotError();
 			return;
 		}
 		int exportWidth = (int) Math.round(
@@ -232,6 +242,36 @@ public class Console {
 		graphics.drawImage(image, 0, 0, exportWidth, exportHeight,
 				0, 0, image.getWidth(), image.getHeight());
 		emitEps(eps, texmacsWidth(image.getWidth()));
+	}
+
+	private static void exportActiveSnapshot(AppD app) {
+		EuclidianView activeView = app.getActiveEuclidianView();
+		if (activeView == null) {
+			reportSnapshotError();
+		} else if (activeView.getViewID() == App.VIEW_EUCLIDIAN3D) {
+			export3DSnapshot(app);
+		} else if (activeView instanceof EuclidianViewD) {
+			export2DSnapshot((EuclidianViewD) activeView);
+		} else {
+			reportSnapshotError();
+		}
+	}
+
+	private static void exportSnapshotRequest(AppD app, String request) {
+		try {
+			if (". T".equalsIgnoreCase(request)) {
+				export3DSnapshot(app);
+			} else if (". D".equalsIgnoreCase(request)) {
+				export2DSnapshot(app.hasEuclidianView2(1)
+						? app.getEuclidianView2(1) : null);
+			} else if (".".equals(request)) {
+				exportActiveSnapshot(app);
+			} else {
+				export2DSnapshot(app.getEuclidianView1());
+			}
+		} catch (RuntimeException e) {
+			reportSnapshotError();
+		}
 	}
 
 	private static boolean isRealTTY() {
@@ -259,14 +299,7 @@ public class Console {
 						String snapshotRequest = line.trim();
 						if (texmacs && isSnapshotRequest(snapshotRequest)) {
 							AppD app = (AppD) kernel.getApplication();
-							if (". T".equalsIgnoreCase(snapshotRequest)) {
-								export3DSnapshot(app);
-							} else if (". D".equalsIgnoreCase(snapshotRequest)) {
-								export2DSnapshot(app.getEuclidianView2(1));
-							} else {
-								export2DSnapshot(
-										(EuclidianViewD) app.getEuclidianView1());
-							}
+							exportSnapshotRequest(app, snapshotRequest);
 							continue;
 						}
 
