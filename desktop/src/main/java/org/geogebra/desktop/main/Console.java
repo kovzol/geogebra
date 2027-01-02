@@ -174,11 +174,10 @@ public class Console {
 
 	private static final double VIEW_PIXELS_PER_CM = 200.0;
 	private static final double THREE_D_EXPORT_SCALE = 2.0;
-	private static final double TWO_D_STROKE_SCALE = 0.5;
-	private static final Pattern EPS_LINE_WIDTH =
-			Pattern.compile("(?m)^([0-9]+(?:\\.[0-9]+)?) setlinewidth$");
 	private static final double EPS_POINTS_PER_PIXEL =
 			72.0 / 2.54 / VIEW_PIXELS_PER_CM;
+	private static final Pattern EPS_LINE_WIDTH =
+			Pattern.compile("(?m)^([0-9]+(?:\\.[0-9]+)?) setlinewidth$");
 
 	private static int toEpsPoints(int pixels) {
 		return (int) Math.round(pixels * EPS_POINTS_PER_PIXEL);
@@ -198,7 +197,9 @@ public class Console {
 		StringBuffer scaled = new StringBuffer();
 		while (matcher.find()) {
 			double width = Double.parseDouble(matcher.group(1));
-			String replacement = (width * TWO_D_STROKE_SCALE) + " setlinewidth";
+			// EpsGraphics transforms geometry, but leaves setlinewidth unchanged.
+			double scaledWidth = width * EPS_POINTS_PER_PIXEL;
+			String replacement = scaledWidth + " setlinewidth";
 			matcher.appendReplacement(scaled, Matcher.quoteReplacement(replacement));
 		}
 		matcher.appendTail(scaled);
