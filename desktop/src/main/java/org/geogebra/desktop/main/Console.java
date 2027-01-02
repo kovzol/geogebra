@@ -173,7 +173,7 @@ public class Console {
 	}
 
 	private static final double VIEW_PIXELS_PER_CM = 200.0;
-	private static final double THREE_D_SNAPSHOT_SCALE = 1.0 / 8;
+	private static final double THREE_D_EXPORT_SCALE = 2.0;
 	private static final double TWO_D_STROKE_SCALE = 0.5;
 	private static final Pattern EPS_LINE_WIDTH =
 			Pattern.compile("(?m)^([0-9]+(?:\\.[0-9]+)?) setlinewidth$");
@@ -227,21 +227,20 @@ public class Console {
 			reportSnapshotError();
 			return;
 		}
-		GBufferedImage image = view.getExportImage(1, false, ExportType.PNG);
+		GBufferedImage image = view.getExportImage(THREE_D_EXPORT_SCALE, false,
+				ExportType.PNG);
 		if (image == null) {
 			reportSnapshotError();
 			return;
 		}
-		int exportWidth = (int) Math.round(
-				toEpsPoints(view.getViewWidth()) * THREE_D_SNAPSHOT_SCALE);
-		int exportHeight = (int) Math.round(
-				toEpsPoints(view.getViewHeight()) * THREE_D_SNAPSHOT_SCALE);
+		int exportWidth = toEpsPoints(image.getWidth());
+		int exportHeight = toEpsPoints(image.getHeight());
 		StringBuilder eps = new StringBuilder();
 		EpsGraphicsD graphics = createSnapshotEps(view, eps, exportWidth,
 				exportHeight);
 		graphics.drawImage(image, 0, 0, exportWidth, exportHeight,
 				0, 0, image.getWidth(), image.getHeight());
-		emitEps(eps, texmacsWidth(image.getWidth()));
+		emitEps(eps, texmacsWidth(image.getWidth() / THREE_D_EXPORT_SCALE));
 	}
 
 	private static void exportActiveSnapshot(AppD app) {
