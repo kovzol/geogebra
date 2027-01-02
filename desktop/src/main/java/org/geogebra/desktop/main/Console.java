@@ -1,11 +1,15 @@
 package org.geogebra.desktop.main;
 
-import static org.geogebra.desktop.export.GraphicExportDialog.exportEPS;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.geogebra.common.GeoGebraConstants;
+import org.geogebra.common.awt.GBufferedImage;
 import org.geogebra.common.kernel.Kernel;
 import org.geogebra.common.kernel.StringTemplate;
 import org.geogebra.common.kernel.arithmetic.ExpressionNode;
@@ -13,8 +17,12 @@ import org.geogebra.common.kernel.geos.GeoCasCell;
 import org.geogebra.common.kernel.geos.GeoElement;
 import org.geogebra.common.kernel.kernelND.GeoElementND;
 import org.geogebra.common.main.App;
+import org.geogebra.common.main.App.ExportType;
 import org.geogebra.common.util.AsyncOperation;
+import org.geogebra.desktop.export.epsgraphics.ColorMode;
+import org.geogebra.desktop.export.epsgraphics.EpsGraphicsD;
 import org.geogebra.desktop.euclidian.EuclidianViewD;
+import org.geogebra.desktop.euclidianND.EuclidianViewInterfaceD;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
 import org.jline.terminal.Terminal;
@@ -69,7 +77,8 @@ import org.jline.reader.EndOfFileException;
  *   (:launch "geogebra-discovery --texmacs --silent")
  *   (:session "GeoGebra Discovery"))
  *
- * A screenshot can be taken by entering a period ("."). It is shown with a fixed width (800).
+ * TeXmacs snapshots use "." or ". G" for Graphics, ". D" for Graphics 2,
+ * and ". T" for 3D Graphics. The output uses 200 view pixels per centimeter.
  */
 public class Console {
 	public static String line;
@@ -134,6 +143,97 @@ public class Console {
 		System.setErr(originalErr);
 	}
 
+	private static boolean isSnapshotRequest(String input) {
+		return ".".equals(input) || ". G".equalsIgnoreCase(input)
+				|| ". D".equalsIgnoreCase(input) || ". T".equalsIgnoreCase(input);
+	}
+
+	private static void export2DSnapshot(EuclidianViewD view) {
+		if (view == null || view.getViewWidth() <= 0
+				|| view.getViewHeight() <= 0) {
+			return;
+		}
+		// EPS uses PostScript points: 100 view pixels are exactly 0.5 cm.
+		int exportWidth = toEpsPoints(view.getViewWidth());
+		int exportHeight = toEpsPoints(view.getViewHeight());
+		StringBuilder eps = new StringBuilder();
+		EpsGraphicsD graphics = createSnapshotEps(view, eps, exportWidth,
+				exportHeight);
+		graphics.scale(EPS_POINTS_PER_PIXEL, EPS_POINTS_PER_PIXEL);
+		view.exportPaint(graphics, 1, false, ExportType.EPS);
+		scaleLineWidths(eps);
+		emitEps(eps, texmacsWidth(view.getViewWidth()));
+	}
+
+	private static final double VIEW_PIXELS_PER_CM = 200.0;
+	private static final double THREE_D_SNAPSHOT_SCALE = 1.0 / 8;
+	private static final double TWO_D_STROKE_SCALE = 0.5;
+	private static final Pattern EPS_LINE_WIDTH =
+			Pattern.compile("(?m)^([0-9]+(?:\\.[0-9]+)?) setlinewidth$");
+	private static final double EPS_POINTS_PER_PIXEL =
+			72.0 / 2.54 / VIEW_PIXELS_PER_CM;
+
+	private static int toEpsPoints(int pixels) {
+		return (int) Math.round(pixels * EPS_POINTS_PER_PIXEL);
+	}
+
+	private static EpsGraphicsD createSnapshotEps(EuclidianViewInterfaceD view,
+			StringBuilder output, int width, int height) {
+		return new EpsGraphicsD(
+				GeoGebraConstants.APPLICATION_NAME + ", "
+						+ GeoGebraConstants.GEOGEBRA_WEBSITE,
+				output, 0, 0, width, height, ColorMode.COLOR_RGB,
+				view.getBackgroundCommon());
+	}
+
+	private static void scaleLineWidths(StringBuilder eps) {
+		Matcher matcher = EPS_LINE_WIDTH.matcher(eps);
+		StringBuffer scaled = new StringBuffer();
+		while (matcher.find()) {
+			double width = Double.parseDouble(matcher.group(1));
+			String replacement = (width * TWO_D_STROKE_SCALE) + " setlinewidth";
+			matcher.appendReplacement(scaled, Matcher.quoteReplacement(replacement));
+		}
+		matcher.appendTail(scaled);
+		eps.setLength(0);
+		eps.append(scaled);
+	}
+
+	private static String texmacsWidth(double epsWidthPixels) {
+		return String.format(Locale.US, "%.6fpar", epsWidthPixels / 1000.0);
+	}
+
+	private static void emitEps(StringBuilder eps, String width) {
+		System.out.print("\002ps:width=" + width + "\n" + eps + "\005");
+		System.out.flush();
+	}
+
+	private static void export3DSnapshot(AppD app) {
+		if (!app.supportsView(App.VIEW_EUCLIDIAN3D)) {
+			return;
+		}
+		EuclidianViewInterfaceD view =
+				(EuclidianViewInterfaceD) app.getEuclidianView3D();
+		if (view == null || view.getViewWidth() <= 0
+				|| view.getViewHeight() <= 0) {
+			return;
+		}
+		GBufferedImage image = view.getExportImage(1, false, ExportType.PNG);
+		if (image == null) {
+			return;
+		}
+		int exportWidth = (int) Math.round(
+				toEpsPoints(view.getViewWidth()) * THREE_D_SNAPSHOT_SCALE);
+		int exportHeight = (int) Math.round(
+				toEpsPoints(view.getViewHeight()) * THREE_D_SNAPSHOT_SCALE);
+		StringBuilder eps = new StringBuilder();
+		EpsGraphicsD graphics = createSnapshotEps(view, eps, exportWidth,
+				exportHeight);
+		graphics.drawImage(image, 0, 0, exportWidth, exportHeight,
+				0, 0, image.getWidth(), image.getHeight());
+		emitEps(eps, texmacsWidth(image.getWidth()));
+	}
+
 	private static boolean isRealTTY() {
 		try {
 			return System.getenv("TERM") != null
@@ -156,23 +256,20 @@ public class Console {
 						// see the mycas example plugin in TeXmacs for more details
 					}
 					while ((line = br.readLine()) != null) {
-						if (line.trim().equals(".")) { // create a screenshot
-							if (texmacs) {
-								StringBuilder sb = new StringBuilder();
-								double w = ((AppD) kernel.getApplication()).getActiveEuclidianView().getViewWidth();
-								double h = ((AppD) kernel.getApplication()).getActiveEuclidianView().getViewHeight();
-								double exportScale = w/h;
-								double ew = 800; // fix size for the width
-								double eh = ew/exportScale;
-								exportEPS((AppD) kernel.getApplication(),
-										(EuclidianViewD) kernel.getApplication()
-												.getActiveEuclidianView(),
-										sb, true, (int) ew,
-										(int) eh, exportScale);
-								System.out.print("\002ps:" + sb.toString() + "\005");
+						String snapshotRequest = line.trim();
+						if (texmacs && isSnapshotRequest(snapshotRequest)) {
+							AppD app = (AppD) kernel.getApplication();
+							if (". T".equalsIgnoreCase(snapshotRequest)) {
+								export3DSnapshot(app);
+							} else if (". D".equalsIgnoreCase(snapshotRequest)) {
+								export2DSnapshot(app.getEuclidianView2(1));
+							} else {
+								export2DSnapshot(
+										(EuclidianViewD) app.getEuclidianView1());
 							}
 							continue;
 						}
+
 						if (texmacs) {
 							System.out.print("\002verbatim:");
 						}
